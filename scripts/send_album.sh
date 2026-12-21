@@ -9,7 +9,7 @@ touch posted.txt
 
 post="${POST_INPUT:-}"
 if [ -z "$post" ] && [ "${EVENT:-}" = "push" ] && [ -f send-now.txt ]; then
-  post="$(tr -d ' \r\n' < send-now.txt)"
+  post="$(awk 'NR==1{print $1}' send-now.txt)"
 fi
 
 if [ -z "$post" ]; then

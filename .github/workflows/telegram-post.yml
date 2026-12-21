@@ -32,11 +32,14 @@ jobs:
           TELEGRAM_CHAT_ID: "@corectai"
           POST_INPUT: ${{ github.event.inputs.post }}
           EVENT: ${{ github.event_name }}
-        run: bash scripts/send_album.sh
+        shell: bash
+        run: |
+          bash scripts/send_album.sh 2>&1 | sed "s|${TELEGRAM_BOT_TOKEN:-__none__}|***|g" | tee last-run.txt
 
       - name: Save sent state
+        if: always()
         run: |
           git config user.name "corect-bot"
           git config user.email "noreply@users.noreply.github.com"
-          git add posted.txt
+          git add posted.txt last-run.txt
           git diff --cached --quiet || (git commit -m "Mark post as sent" && git pull --rebase -q && git push)
