@@ -7,6 +7,12 @@ chat="${TELEGRAM_CHAT_ID:-@corectai}"
 
 touch posted.txt
 
+# One-off schedules (a fixed day of the month) only count in 2026, so they cannot fire again next year.
+case "${SCHEDULE:-}" in
+  "30 7 * * *"|"30 14 * * *"|"") ;;
+  *) if [ "$(date -u +%Y)" != "2026" ]; then echo "Old one-off schedule, skipped."; exit 0; fi ;;
+esac
+
 post="${POST_INPUT:-}"
 if [ -z "$post" ] && [ "${EVENT:-}" = "push" ] && [ -f send-now.txt ]; then
   post="$(awk 'NR==1{print $1}' send-now.txt)"
