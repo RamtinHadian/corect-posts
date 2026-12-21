@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Sends the next unsent post (folder under posts/) to the Telegram channel as a swipeable album.
+set -euo pipefail
+
+: "${TELEGRAM_BOT_TOKEN:?Secret TELEGRAM_BOT_TOKEN is not set}"
+chat="${TELEGRAM_CHAT_ID:-@corectai}"
+
+touch posted.txt
+
+post="${POST_INPUT:-}"
+if [ -z "$post" ] && [ "${EVENT:-}" = "push" ] && [ -f send-now.txt ]; then
+  post="$(tr -d ' \r\n' < send-now.txt)"
+fi
+
+if [ -z "$post" ]; then
+  for d in $(ls -1 posts | sort); do
+    if ! grep -qx "$d" posted.txt; then
+      post="$d"
+      break
+    fi
+  done
+fi
+
+if [ -z "$post" ]; then
+  echo "No unsent posts left."
+  exit 0
+fi
+
+dir="posts/$post"
+if [ ! -f "$dir/1.jpg" ] || [ ! -f "$dir/2.jpg" ] || [ ! -f "$dir/caption.txt" ]; then
+  echo "Missing files in $dir (need 1.jpg, 2.jpg, caption.txt)"
+  exit 1
+fi
+
+media=$(jq -cn --rawfile cap "$dir/caption.txt" \
+  '[{type:"photo",media:"attach://p1",caption:($cap|rtrimstr("\n"))},{type:"photo",media:"attach://p2"}]')
+
+resp=$(curl -sS --max-time 120 -X POST \
+  "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMediaGroup" \
+  -F "chat_id=${chat}" \
+  -F "media=${media}" \
+  -F "p1=@${dir}/1.jpg" \
+  -F "p2=@${dir}/2.jpg")
+
+ok=$(echo "$resp" | jq -r '.ok')
+if [ "$ok" != "true" ]; then
+  echo "Telegram error: $(echo "$resp" | jq -r '.description')"
+  exit 1
+fi
+
+echo "Sent post $post, message ids: $(echo "$resp" | jq -c '[.result[].message_id]')"
+grep -qx "$post" posted.txt || echo "$post" >> posted.txt
