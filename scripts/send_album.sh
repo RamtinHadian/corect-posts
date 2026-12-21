@@ -37,8 +37,8 @@ media=$(jq -cn --rawfile cap "$dir/caption.txt" \
 
 resp=$(curl -sS --max-time 120 -X POST \
   "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMediaGroup" \
-  -F "chat_id=${chat}" \
-  -F "media=${media}" \
+  --form-string "chat_id=${chat}" \
+  --form-string "media=${media}" \
   -F "p1=@${dir}/1.jpg" \
   -F "p2=@${dir}/2.jpg")
 
