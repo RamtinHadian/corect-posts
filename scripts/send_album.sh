@@ -7,6 +7,14 @@ chat="${TELEGRAM_CHAT_ID:-@corectai}"
 
 touch posted.txt
 
+# Scheduled runs can be delayed by hours. Never post at night (Tehran time).
+if [ "${EVENT:-}" = "schedule" ]; then
+  hour="$(TZ=Asia/Tehran date +%H | sed 's/^0//')"
+  if [ "${hour:-0}" -lt 9 ] || [ "${hour:-0}" -ge 23 ]; then
+    echo "Night in Tehran (hour $hour), skipped."; exit 0
+  fi
+fi
+
 # One-off schedules (a fixed day of the month) only count in 2026, so they cannot fire again next year.
 case "${SCHEDULE:-}" in
   "30 7 * * *"|"30 14 * * *"|"") ;;
