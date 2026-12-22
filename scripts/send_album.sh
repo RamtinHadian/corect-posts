@@ -46,15 +46,22 @@ if [ ! -f "$dir/1.jpg" ] || [ ! -f "$dir/2.jpg" ] || [ ! -f "$dir/caption.txt" ]
   exit 1
 fi
 
-media=$(jq -cn --rawfile cap "$dir/caption.txt" \
-  '[{type:"photo",media:"attach://p1",caption:($cap|rtrimstr("\n"))},{type:"photo",media:"attach://p2"}]')
+n=$(ls "$dir"/*.jpg | wc -l)
+media="[]"; args=()
+for i in $(seq 1 "$n"); do
+  if [ "$i" -eq 1 ]; then
+    media=$(echo "$media" | jq -c --rawfile cap "$dir/caption.txt" --arg m "attach://p$i" '. + [{type:"photo",media:$m,caption:($cap|rtrimstr("\n"))}]')
+  else
+    media=$(echo "$media" | jq -c --arg m "attach://p$i" '. + [{type:"photo",media:$m}]')
+  fi
+  args+=(-F "p$i=@${dir}/$i.jpg")
+done
 
-resp=$(curl -sS --max-time 120 -X POST \
+resp=$(curl -sS --max-time 180 -X POST \
   "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMediaGroup" \
   --form-string "chat_id=${chat}" \
   --form-string "media=${media}" \
-  -F "p1=@${dir}/1.jpg" \
-  -F "p2=@${dir}/2.jpg")
+  "${args[@]}")
 
 ok=$(echo "$resp" | jq -r '.ok')
 if [ "$ok" != "true" ]; then
