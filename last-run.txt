@@ -1,1 +1,1 @@
-Sent post 004, message ids: [54,55]
+curl: (35) Recv failure: Connection reset by peer
